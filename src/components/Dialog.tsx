@@ -13,6 +13,20 @@ interface Props {
 export function Dialog({ open, onClose, title, children, wide }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const opener = useRef<HTMLElement | null>(null)
+  const close = useRef(onClose)
+  close.current = onClose
+
+  // An open dialog holds one history step, so Back closes it instead of leaving the page.
+  useEffect(() => {
+    if (!open) return
+    window.history.pushState({ dialog: true }, '')
+    const onBack = () => close.current()
+    window.addEventListener('popstate', onBack)
+    return () => {
+      window.removeEventListener('popstate', onBack)
+      if (window.history.state?.dialog) window.history.back()
+    }
+  }, [open])
 
   useEffect(() => {
     const el = ref.current

@@ -16,20 +16,31 @@ function LivePreview() {
   const [i, setI] = useState(0)
   const [paused, setPaused] = useState(() => reduced())
   const box = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (paused) return
-    const t = window.setInterval(() => setI((x) => (x + 1) % configs.length), 9000)
-    return () => window.clearInterval(t)
-  }, [paused, configs.length])
+  const [seen, setSeen] = useState(true)
 
   useEffect(() => {
     const el = box.current
-    if (!el) return
-    el.scrollTop = 0
-    if (paused) return
+    if (!el || !('IntersectionObserver' in window)) return
+    const io = new IntersectionObserver(([entry]) => setSeen(entry.isIntersecting))
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+
+  useEffect(() => {
+    if (paused || !seen) return
+    const t = window.setInterval(() => setI((x) => (x + 1) % configs.length), 9000)
+    return () => window.clearInterval(t)
+  }, [paused, seen, configs.length])
+
+  useEffect(() => {
+    if (box.current) box.current.scrollTop = 0
+  }, [i, paused])
+
+  useEffect(() => {
+    const el = box.current
+    if (!el || paused || !seen) return
     let dir = 1
-    let pos = 0
+    let pos = el.scrollTop
     let last = performance.now()
     let wait = 1200
     let raf = 0
@@ -48,7 +59,7 @@ function LivePreview() {
     }
     raf = requestAnimationFrame(step)
     return () => cancelAnimationFrame(raf)
-  }, [i, paused])
+  }, [i, paused, seen])
 
   return (
     <div className="live">
@@ -97,7 +108,7 @@ export function Landing() {
         <nav aria-label="Main">
           <button type="button" className="link-btn" onClick={() => scrollToId('templates')}>Templates</button>
           <button type="button" className="link-btn" onClick={() => scrollToId('how')}>How it works</button>
-          <a className="btn small primary" href={editHref('blank')}>Start building</a>
+          <a className="btn small primary" href={editHref('girlfriend')}>Start building</a>
         </nav>
       </header>
 

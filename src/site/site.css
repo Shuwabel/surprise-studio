@@ -75,6 +75,10 @@
 .site.font-handwritten .h3 { font-size: 1.9rem; }
 .site .lede { font-size: 1.2rem; max-width: 36em; margin: 1rem 0 0; }
 .site p { margin: 0 0 1em; }
+/* A very long word wraps instead of being cut off. */
+.site .h1, .site .h2, .site .h3, .site .sign-name, .site .bigquote blockquote, .site .bigquote figcaption,
+.site p, .site .shot figcaption, .site .btn { overflow-wrap: anywhere; }
+.site .btn svg { flex: none; }
 .site .center { text-align: center; }
 .site .center .lede { margin-inline: auto; }
 
@@ -282,6 +286,9 @@
 }
 @container sw (min-width: 760px) {
   .site .hero-grid { grid-template-columns: 1.1fr 0.9fr; gap: 3.4rem; }
+  /* The title now sits in about half the page, so it is sized for that column. */
+  .site .hero-text .h1 { font-size: clamp(2.5rem, 7cqi, 5.6rem); }
+  .site.font-handwritten .hero-text .h1 { font-size: clamp(3rem, 8.2cqi, 6.6rem); }
   .site .hero-pic { aspect-ratio: 1 / 1; }
   .site .gallery { gap: 2rem; }
   .site .gallery.n-8 { grid-template-columns: repeat(4, 1fr); }

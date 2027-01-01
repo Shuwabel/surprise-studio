@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { collectImageIds } from '../lib/blocks'
 import { loadDraft, saveDraft, savedImageIds } from '../lib/drafts'
 import { canRedo, canUndo, createHistory, pushHistory, redo, undo, type History } from '../lib/history'
+import { followHeroTitle } from '../lib/pageTitle'
 import { createConfig } from '../lib/templates'
 import type { SiteConfig, TemplateId } from '../lib/types'
 import { useImages } from './images'
@@ -16,7 +17,7 @@ export function useEditor(templateId: TemplateId) {
   const first = useRef(true)
 
   const update = useCallback((fn: (c: SiteConfig) => SiteConfig, key?: string) => {
-    setHistory((h) => pushHistory(h, fn(h.present), { key }))
+    setHistory((h) => pushHistory(h, followHeroTitle(h.present, fn(h.present)), { key }))
   }, [])
 
   const undoStep = useCallback(() => setHistory((h) => undo(h)), [])

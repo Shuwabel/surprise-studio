@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Icon } from '../components/Icon'
 import { loadDraft, lastTemplate } from '../lib/drafts'
+import { catchUpTitle } from '../lib/pageTitle'
 import { decodeConfig } from '../lib/shareToken'
 import { editHref } from '../lib/route'
 import type { SiteConfig } from '../lib/types'
@@ -45,7 +46,7 @@ export function SharedView({ token }: { token: string }) {
   useEffect(() => {
     let alive = true
     setConfig(undefined)
-    decodeConfig(token).then((c) => alive && setConfig(c))
+    decodeConfig(token).then((c) => alive && setConfig(c && catchUpTitle(c)))
     return () => {
       alive = false
     }

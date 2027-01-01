@@ -4,6 +4,7 @@ import { Icon } from '../components/Icon'
 import { collectImageIds } from '../lib/blocks'
 import { buildExportHtml, fileNameFor, fontFamiliesFor } from '../lib/exportHtml'
 import { formatBytes } from '../lib/imageMath'
+import { rsvpBase } from '../lib/runtime'
 import { encodeConfig } from '../lib/shareToken'
 import type { SiteConfig } from '../lib/types'
 import { embeddedFontCss } from '../site/fonts'
@@ -13,14 +14,19 @@ interface Props {
   open: boolean
   onClose: () => void
   config: SiteConfig
+  /** Take the person to the reply contact of this RSVP block. */
+  onAddContact: (blockId: string) => void
 }
 
-export function ShareDialog({ open, onClose, config }: Props) {
+export function ShareDialog({ open, onClose, config, onAddContact }: Props) {
   const images = useImages()
   const [downloading, setDownloading] = useState(false)
   const [downloadMsg, setDownloadMsg] = useState('')
   const [link, setLink] = useState('')
   const [linkMsg, setLinkMsg] = useState('')
+
+  const noReply = config.blocks.find((b) => b.type === 'rsvp' && !b.hidden && !rsvpBase(b))
+  const contact = noReply?.type === 'rsvp' && noReply.method === 'email' ? 'email address' : 'WhatsApp number'
 
   async function download() {
     setDownloading(true)
@@ -64,6 +70,14 @@ export function ShareDialog({ open, onClose, config }: Props) {
       <p className="lead">
         There is no server behind Surprise Studio, so nothing is posted online for you. Here are three honest ways to share your page.
       </p>
+      {noReply && (
+        <div className="warn share-warn">
+          <span>Guests cannot reply: the RSVP has no working {contact}.</span>
+          <button type="button" className="link-btn" onClick={() => onAddContact(noReply.id)}>
+            Add {contact}
+          </button>
+        </div>
+      )}
       <ol className="share-list">
         <li>
           <h3>Download your site</h3>

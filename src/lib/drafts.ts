@@ -1,5 +1,6 @@
 import { collectImageIds } from './blocks'
 import { sanitizeConfig } from './config'
+import { catchUpTitle } from './pageTitle'
 import type { SiteConfig, TemplateId } from './types'
 
 const PREFIX = 'ss:draft:'
@@ -10,7 +11,7 @@ export function loadDraft(id: TemplateId): SiteConfig | null {
     const raw = localStorage.getItem(PREFIX + id)
     if (!raw) return null
     const cfg = sanitizeConfig(JSON.parse(raw))
-    return cfg ? { ...cfg, templateId: id } : null
+    return cfg ? catchUpTitle({ ...cfg, templateId: id }) : null
   } catch {
     return null
   }

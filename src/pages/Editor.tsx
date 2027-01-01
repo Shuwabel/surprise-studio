@@ -54,6 +54,8 @@ export function Editor({ templateId }: { templateId: TemplateId }) {
   const [overId, setOverId] = useState<string | null>(null)
   const [focusHandle, setFocusHandle] = useState<string | null>(null)
   const [status, setStatus] = useState('')
+  const [deleted, setDeleted] = useState<{ label: string; config: SiteConfig } | null>(null)
+  const [focusContact, setFocusContact] = useState<string | null>(null)
   const stage = useRef<HTMLDivElement>(null)
 
   const patchConfig = (fn: (c: SiteConfig) => SiteConfig, key?: string) => ed.update(fn, key)
@@ -83,6 +85,14 @@ export function Editor({ templateId }: { templateId: TemplateId }) {
     document.querySelector<HTMLElement>(`[data-handle="${focusHandle}"]`)?.focus()
     setFocusHandle(null)
   }, [focusHandle, config.blocks])
+
+  useEffect(() => {
+    if (!focusContact) return
+    const field = document.querySelector<HTMLElement>(`#fields-${CSS.escape(focusContact)} :is(input[type="tel"], input[type="email"])`)
+    field?.focus({ preventScroll: true })
+    field?.scrollIntoView({ block: 'center' })
+    setFocusContact(null)
+  }, [focusContact])
 
   const saveText = useMemo(() => {
     if (ed.save.kind === 'error') return 'Not saved. Browser storage may be full or blocked.'
@@ -123,9 +133,19 @@ export function Editor({ templateId }: { templateId: TemplateId }) {
   function remove(id: string) {
     const idx = config.blocks.findIndex((b) => b.id === id)
     const label = blockLabel(config.blocks[idx].type)
-    patchConfig((c) => ({ ...c, blocks: c.blocks.filter((b) => b.id !== id) }))
+    const next = { ...config, blocks: config.blocks.filter((b) => b.id !== id) }
+    patchConfig(() => next)
+    setDeleted({ label, config: next })
     setOpenId(config.blocks[idx + 1]?.id ?? config.blocks[idx - 1]?.id ?? null)
-    setStatus(`${label} block deleted. Press Ctrl+Z to bring it back.`)
+    setStatus(`${label} block deleted.`)
+  }
+
+  function addContact(id: string) {
+    setSharing(false)
+    setView('edit')
+    setTab('blocks')
+    setOpenId(id)
+    setFocusContact(id)
   }
 
   function duplicate(id: string) {
@@ -174,8 +194,8 @@ export function Editor({ templateId }: { templateId: TemplateId }) {
           <span className="brand-name">Surprise Studio</span>
         </a>
         <label className="title-field">
-          <span className="visually-hidden">Page title</span>
-          <input type="text" value={config.title} maxLength={100} placeholder="Page title" onChange={(e) => patchConfig((c) => ({ ...c, title: e.target.value }), 'title')} />
+          <span>Page title</span>
+          <input type="text" value={config.title} maxLength={100} placeholder="My page" onChange={(e) => patchConfig((c) => ({ ...c, title: e.target.value }), 'title')} />
         </label>
         <div className="ed-tools">
           <button type="button" className="icon-btn" onClick={ed.undo} disabled={!ed.canUndo} aria-label="Undo (Ctrl+Z)" title="Undo (Ctrl+Z)">
@@ -200,13 +220,23 @@ export function Editor({ templateId }: { templateId: TemplateId }) {
         <p className="visually-hidden" role="status" aria-live="polite">{ed.save.kind === 'saving' ? '' : saveText}</p>
       </header>
 
-      <div className="ed-switch" role="tablist" aria-label="Editor view">
-        <button type="button" role="tab" aria-selected={view === 'edit'} className={view === 'edit' ? 'on' : ''} onClick={() => setView('edit')}>
-          <Icon name="pencil" size={18} /> Edit
-        </button>
-        <button type="button" role="tab" aria-selected={view === 'preview'} className={view === 'preview' ? 'on' : ''} onClick={() => setView('preview')}>
-          <Icon name="eyeview" size={18} /> Preview
-        </button>
+      <div className="ed-bar">
+        <div className="ed-switch" role="tablist" aria-label="Editor view">
+          <button type="button" role="tab" aria-selected={view === 'edit'} className={view === 'edit' ? 'on' : ''} onClick={() => setView('edit')}>
+            <Icon name="pencil" size={18} /> Edit
+          </button>
+          <button type="button" role="tab" aria-selected={view === 'preview'} className={view === 'preview' ? 'on' : ''} onClick={() => setView('preview')}>
+            <Icon name="eyeview" size={18} /> Preview
+          </button>
+        </div>
+        <div className="ed-history">
+          <button type="button" className="icon-btn" onClick={ed.undo} disabled={!ed.canUndo} aria-label="Undo (Ctrl+Z)" title="Undo (Ctrl+Z)">
+            <Icon name="undo" />
+          </button>
+          <button type="button" className="icon-btn" onClick={ed.redo} disabled={!ed.canRedo} aria-label="Redo (Ctrl+Shift+Z)" title="Redo (Ctrl+Shift+Z)">
+            <Icon name="redo" />
+          </button>
+        </div>
       </div>
 
       <div className="ed-body" id="main" tabIndex={-1}>
@@ -303,6 +333,16 @@ export function Editor({ templateId }: { templateId: TemplateId }) {
             )}
           </div>
 
+          {deleted?.config === config && (
+            <div className="undo-bar">
+              <span>{deleted.label} deleted</span>
+              <button type="button" className="btn small" onClick={ed.undo}>
+                <Icon name="undo" size={18} />
+                Undo
+              </button>
+            </div>
+          )}
+
           <footer className="panel-foot">
             <div className="usage">
               <span>
@@ -310,7 +350,7 @@ export function Editor({ templateId }: { templateId: TemplateId }) {
               </span>
               {quotaPct !== null && (
                 <span className="meter" role="img" aria-label={`${quotaPct.toFixed(1)} percent of browser storage used`}>
-                  <i style={{ width: `${Math.max(2, quotaPct)}%` }} />
+                  <i style={{ width: images.usage.bytes ? `${Math.max(2, quotaPct)}%` : 0 }} />
                 </span>
               )}
             </div>
@@ -381,7 +421,7 @@ export function Editor({ templateId }: { templateId: TemplateId }) {
         </div>
       </Dialog>
 
-      <ShareDialog open={sharing} onClose={() => setSharing(false)} config={config} />
+      <ShareDialog open={sharing} onClose={() => setSharing(false)} config={config} onAddContact={addContact} />
     </div>
   )
 }
