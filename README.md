@@ -46,3 +46,7 @@ The RSVP block opens `wa.me` or `mailto:` with a prefilled message built from th
 - The downloaded file has no address of its own until you host it.
 - The text-only link needs a browser with `DecompressionStream` (all current ones).
 - Content Security Policy in `vercel.json` allows `data:` and `blob:` images and `data:` fetches (used to embed fonts in downloads); scripts and styles stay `'self'`.
+
+## Licence
+
+[MIT](LICENSE)
